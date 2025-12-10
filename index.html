@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>윷놀이</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .player-info {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .player-info.active {
+            background: #667eea;
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .player-name {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .pieces-info {
+            font-size: 0.9em;
+        }
+
+        .board {
+            margin: 30px auto;
+            position: relative;
+            width: 500px;
+            height: 500px;
+            background: #fff8dc;
+            border: 3px solid #8b4513;
+            border-radius: 10px;
+        }
+
+        .position {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: #daa520;
+            border: 2px solid #8b4513;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #333;
+            font-size: 0.7em;
+            z-index: 1;
+        }
+
+        .position.corner {
+            width: 50px;
+            height: 50px;
+            background: #cd853f;
+            border: 3px solid #8b4513;
+        }
+
+        .position.center {
+            width: 50px;
+            height: 50px;
+            background: #ff6347;
+            border: 3px solid #8b4513;
+        }
+
+        .line {
+            position: absolute;
+            background: #8b4513;
+            z-index: 0;
+        }
+
+        .piece {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 3px solid white;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+
+        .piece.player1 { background: #ff6b6b; }
+        .piece.player2 { background: #4ecdc4; }
+
+        .controls {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .yut-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            margin: 5px;
+        }
+        
+        #throwButton {
+            padding: 15px 40px;
+            font-size: 1.2em;
+        }
+        
+        #resetButton {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 12px 30px;
+            font-size: 1em;
+        }
+        
+        #resetButton:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.4);
+        }
+
+        .yut-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .yut-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .path-choice {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            text-align: center;
+            min-height: 60px;
+        }
+
+        .result-text {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .result-detail {
+            margin-top: 10px;
+            color: #666;
+        }
+
+        .winner-announcement {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            font-size: 1.5em;
+            text-align: center;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎲 윷놀이 🎲</h1>
+        
+        <div class="game-info">
+            <div class="player-info" id="player1Info">
+                <div class="player-name">플레이어 1 (빨강)</div>
+                <div class="pieces-info">말: <span id="p1Pieces">2개</span></div>
+                <div class="pieces-info">완료: <span id="p1Done">0개</span></div>
+            </div>
+            <div class="player-info" id="player2Info">
+                <div class="player-name">플레이어 2 (청록)</div>
+                <div class="pieces-info">말: <span id="p2Pieces">2개</span></div>
+                <div class="pieces-info">완료: <span id="p2Done">0개</span></div>
+            </div>
+        </div>
+
+        <div class="board" id="board"></div>
+
+        <div class="controls">
+            <button class="yut-button" id="throwButton" onclick="throwYut()">윷 던지기</button>
+            <button class="yut-button" id="resetButton" onclick="resetGame()">다시하기</button>
+            <div class="path-choice" id="pathChoice" style="display: none;">
+                <button class="yut-button" onclick="choosePath('outer')">바깥길</button>
+                <button class="yut-button" onclick="choosePath('diagonal')">지름길</button>
+            </div>
+            <div class="path-choice" id="centerChoice" style="display: none;">
+                <button class="yut-button" onclick="chooseCenterPath('corner1')">↗ 오른쪽 위</button>
+                <button class="yut-button" onclick="chooseCenterPath('corner2')">↖ 왼쪽 위</button>
+                <button class="yut-button" onclick="chooseCenterPath('start')">↘ 출발(도착)</button>
+            </div>
+        </div>
+
+        <div class="result" id="result">
+            <div class="result-text">윷 던지기 버튼을 눌러 게임을 시작하세요!</div>
+        </div>
+    </div>
+
+    <script>
+        let currentPlayer = 1;
+        let lastThrow = null;
+        let canThrowAgain = false;
+        let pieces = {
+            1: [{pos: 'start', path: null, id: 0}, {pos: 'start', path: null, id: 1}],
+            2: [{pos: 'start', path: null, id: 0}, {pos: 'start', path: null, id: 1}]
+        };
+        let finished = {1: 0, 2: 0};
+        let waitingForPathChoice = false;
+        let currentPiece = null;
+        let remainingMoves = 0;
+
+        // 위치 정의
+        const positions = {
+            start: {x: 450, y: 450, type: 'corner'},
+            center: {x: 250, y: 250, type: 'center'},
+            // 바깥 경로
+            outer1: {x: 450, y: 350}, outer2: {x: 450, y: 250}, outer3: {x: 450, y: 150},
+            corner1: {x: 450, y: 50, type: 'corner'},
+            outer5: {x: 350, y: 50}, outer6: {x: 250, y: 50}, outer7: {x: 150, y: 50},
+            corner2: {x: 50, y: 50, type: 'corner'},
+            outer9: {x: 50, y: 150}, outer10: {x: 50, y: 250}, outer11: {x: 50, y: 350},
+            corner3: {x: 50, y: 450, type: 'corner'},
+            outer13: {x: 150, y: 450}, outer14: {x: 250, y: 450}, outer15: {x: 350, y: 450},
+            // 대각선 경로
+            diag_start1: {x: 375, y: 375}, diag_start2: {x: 325, y: 325},
+            diag_c1_1: {x: 375, y: 125}, diag_c1_2: {x: 325, y: 175},
+            diag_c2_1: {x: 125, y: 125}, diag_c2_2: {x: 175, y: 175},
+            diag_c3_1: {x: 125, y: 375}, diag_c3_2: {x: 175, y: 325}
+        };
+
+        // 경로 정의
+        const paths = {
+            outer: ['start', 'outer1', 'outer2', 'outer3', 'corner1', 'outer5', 'outer6', 'outer7', 
+                   'corner2', 'outer9', 'outer10', 'outer11', 'corner3', 'outer13', 'outer14', 'outer15', 'start'],
+            // 모서리 → 중앙
+            diag_start: ['diag_start1', 'diag_start2'],
+            diag_c1: ['diag_c1_1', 'diag_c1_2'],
+            diag_c2: ['diag_c2_1', 'diag_c2_2'],
+            // 중앙 → 모서리 (역순)
+            center_to_start: ['diag_start2', 'diag_start1'],
+            center_to_c1: ['diag_c1_2', 'diag_c1_1'],
+            center_to_c2: ['diag_c2_2', 'diag_c2_1'],
+            center_to_c3: ['diag_c3_2', 'diag_c3_1'],
+            // 왼쪽 아래에서 도착지점으로 직진
+            c3_to_start: ['diag_c3_1', 'diag_c3_2', 'diag_start2', 'diag_start1']
+        };
+
+        // 모서리에서 나갈 수 있는 경로
+        const cornerExits = {
+            start: {outer: 1, diagonal: 'diag_start'},
+            corner1: {outer: 5, diagonal: 'diag_c1'},
+            corner2: {outer: 9, diagonal: 'diag_c2'},
+            corner3: {outer: 13, diagonal: 'c3_to_start'}  // 왼쪽 아래는 바로 도착점으로
+        };
+
+        // 중앙에서 나갈 수 있는 위치
+        const centerExits = {
+            diag_start: 'corner2',
+            diag_c1: 'corner3',
+            diag_c2: 'corner1',
+            diag_c3: 'start'
+        };
+
+        function drawBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+            
+            drawLines(board);
+            
+            for (let key in positions) {
+                const pos = positions[key];
+                const div = document.createElement('div');
+                div.className = 'position';
+                if (pos.type === 'corner') div.classList.add('corner');
+                if (pos.type === 'center') div.classList.add('center');
+                div.style.left = pos.x - (pos.type ? 25 : 20) + 'px';
+                div.style.top = pos.y - (pos.type ? 25 : 20) + 'px';
+                if (key === 'start') div.textContent = '출발';
+                board.appendChild(div);
+            }
+
+            drawPieces();
+        }
+
+        function drawLines(board) {
+            addLine(board, 450, 50, 2, 400);
+            addLine(board, 50, 50, 400, 2);
+            addLine(board, 50, 50, 2, 400);
+            addLine(board, 50, 450, 400, 2);
+            addDiagonalLine(board, 450, 450, 250, 250);
+            addDiagonalLine(board, 50, 450, 250, 250);
+            addDiagonalLine(board, 450, 50, 250, 250);
+            addDiagonalLine(board, 50, 50, 250, 250);
+        }
+
+        function addLine(board, x, y, w, h) {
+            const line = document.createElement('div');
+            line.className = 'line';
+            line.style.left = x + 'px';
+            line.style.top = y + 'px';
+            line.style.width = w + 'px';
+            line.style.height = h + 'px';
+            board.appendChild(line);
+        }
+
+        function addDiagonalLine(board, x1, y1, x2, y2) {
+            const line = document.createElement('div');
+            line.className = 'line';
+            const length = Math.sqrt((x2-x1)**2 + (y2-y1)**2);
+            const angle = Math.atan2(y2-y1, x2-x1) * 180 / Math.PI;
+            line.style.left = x1 + 'px';
+            line.style.top = y1 + 'px';
+            line.style.width = length + 'px';
+            line.style.height = '2px';
+            line.style.transformOrigin = '0 0';
+            line.style.transform = `rotate(${angle}deg)`;
+            board.appendChild(line);
+        }
+
+        function drawPieces() {
+            for (let player = 1; player <= 2; player++) {
+                pieces[player].forEach(piece => {
+                    if (piece.pos !== 'start' && piece.pos !== 'finished' && positions[piece.pos]) {
+                        const div = document.createElement('div');
+                        div.className = `piece player${player}`;
+                        div.style.left = positions[piece.pos].x - 15 + 'px';
+                        div.style.top = positions[piece.pos].y - 15 + 'px';
+                        document.getElementById('board').appendChild(div);
+                    }
+                });
+            }
+        }
+
+        function throwYut() {
+            const results = ['도', '개', '걸', '윷', '모'];
+            const values = [1, 2, 3, 4, 5];
+            const rand = Math.random();
+            
+            let index;
+            // 실제 윷놀이 확률: 도 25%, 개 37.5%, 걸 25%, 윷 6.25%, 모 6.25%
+            if (rand < 0.25) index = 0;        // 도 25%
+            else if (rand < 0.625) index = 1;  // 개 37.5%
+            else if (rand < 0.875) index = 2;  // 걸 25%
+            else if (rand < 0.9375) index = 3; // 윷 6.25%
+            else index = 4;                     // 모 6.25%
+            
+            lastThrow = {name: results[index], value: values[index]};
+            canThrowAgain = (index >= 3);
+            
+            document.getElementById('result').innerHTML = `
+                <div class="result-text">${lastThrow.name}! (${lastThrow.value}칸 이동)</div>
+                <div class="result-detail">말이 자동으로 이동합니다${canThrowAgain ? ' (한 번 더!)' : ''}</div>
+            `;
+            
+            document.getElementById('throwButton').disabled = true;
+            
+            setTimeout(() => {
+                autoMovePiece();
+            }, 800);
+        }
+        
+        function autoMovePiece() {
+            if (!lastThrow) return;
+            
+            const availablePieces = pieces[currentPlayer].filter(p => p.pos !== 'finished');
+            if (availablePieces.length === 0) {
+                nextTurn();
+                return;
+            }
+            
+            currentPiece = availablePieces.find(p => p.pos !== 'start') || availablePieces[0];
+            movePieceAuto(currentPiece, lastThrow.value);
+        }
+
+        function movePieceAuto(piece, steps) {
+            if (piece.pos === 'start') {
+                piece.path = 'outer';
+                piece.pathIndex = 0;
+            }
+            
+            if (piece.path === 'outer') {
+                piece.pathIndex += steps;
+                
+                if (piece.pathIndex >= paths.outer.length - 1) {
+                    piece.pos = 'finished';
+                    finished[currentPlayer]++;
+                    document.getElementById(`p${currentPlayer}Done`).textContent = finished[currentPlayer] + '개';
+                    
+                    if (finished[currentPlayer] >= 2) {
+                        document.getElementById('result').innerHTML = `
+                            <div class="winner-announcement">
+                                🎉 플레이어 ${currentPlayer} 승리! 🎉
+                            </div>
+                        `;
+                        document.getElementById('throwButton').disabled = true;
+                        return;
+                    }
+                } else {
+                    piece.pos = paths.outer[piece.pathIndex];
+                    
+                    // 말 잡기 체크
+                    checkCapture(piece);
+                    
+                    // 모서리에 도착하면 자동으로 지름길로 이동
+                    if (isCorner(piece.pos) && piece.pos !== 'start') {
+                        const exits = cornerExits[piece.pos];
+                        if (exits && exits.diagonal) {
+                            piece.path = exits.diagonal;
+                            piece.pathIndex = -1; // 다음 이동시 0번 위치부터 시작
+                        }
+                    }
+                }
+            } else if (piece.path && (piece.path.startsWith('diag_') || piece.path.startsWith('center_to_'))) {
+                const diagPath = paths[piece.path];
+                
+                // 한 칸씩 이동하면서 처리
+                for (let i = 0; i < steps; i++) {
+                    piece.pathIndex++;
+                    
+                    // 대각선 경로를 벗어나면
+                    if (piece.pathIndex >= diagPath.length) {
+                        // 모서리로 가는 중앙 경로면
+                        if (piece.path.startsWith('center_to_')) {
+                            let targetCorner = null;
+                            if (piece.path === 'center_to_start') targetCorner = 'start';
+                            else if (piece.path === 'center_to_c1') targetCorner = 'corner1';
+                            else if (piece.path === 'center_to_c2') targetCorner = 'corner2';
+                            else if (piece.path === 'center_to_c3') targetCorner = 'corner3';
+                            
+                            // 도착 지점이면 완료
+                            if (targetCorner === 'start') {
+                                piece.pos = 'finished';
+                                finished[currentPlayer]++;
+                                document.getElementById(`p${currentPlayer}Done`).textContent = finished[currentPlayer] + '개';
+                                
+                                if (finished[currentPlayer] >= 2) {
+                                    document.getElementById('result').innerHTML = `
+                                        <div class="winner-announcement">
+                                            🎉 플레이어 ${currentPlayer} 승리! 🎉
+                                        </div>
+                                    `;
+                                    document.getElementById('throwButton').disabled = true;
+                                    drawBoard();
+                                    return;
+                                }
+                            } else {
+                                // 다른 모서리면 바깥길로 전환
+                                piece.pos = targetCorner;
+                                piece.path = 'outer';
+                                piece.pathIndex = paths.outer.indexOf(targetCorner);
+                                
+                                // 남은 칸 수가 있으면 계속 이동
+                                const remainingSteps = steps - i - 1;
+                                if (remainingSteps > 0) {
+                                    movePieceAuto(piece, remainingSteps);
+                                    return;
+                                }
+                            }
+                            break;
+                        } else {
+                            // 모서리에서 중앙으로 가는 경로면
+                            piece.pos = 'center';
+                            
+                            // 남은 이동 칸 수 계산
+                            remainingMoves = steps - i - 1;
+                            
+                            // 남은 이동이 있으면 반대편 대각선으로 직진
+                            if (remainingMoves > 0) {
+                                // 현재 경로에 따라 반대편 경로 설정
+                                if (piece.path === 'diag_start') {
+                                    piece.path = 'center_to_c2';  // 출발→중앙 이면 왼쪽 위로
+                                } else if (piece.path === 'diag_c1') {
+                                    piece.path = 'center_to_c3';  // 오른쪽 위→중앙 이면 왼쪽 아래로
+                                } else if (piece.path === 'diag_c2') {
+                                    piece.path = 'center_to_start';  // 왼쪽 위→중앙 이면 출발(오른쪽 아래)로
+                                } else if (piece.path === 'c3_to_start') {
+                                    // 왼쪽 아래는 중앙 거치지 않고 바로 도착
+                                    piece.path = 'c3_to_start';
+                                }
+                                piece.pathIndex = -1;
+                                
+                                // 남은 칸만큼 계속 이동
+                                const moves = remainingMoves;
+                                remainingMoves = 0;
+                                movePieceAuto(piece, moves);
+                                return;
+                            } else {
+                                // 남은 이동이 없으면 경로 선택
+                                waitingForPathChoice = true;
+                                document.getElementById('centerChoice').style.display = 'flex';
+                                document.getElementById('result').innerHTML = `
+                                    <div class="result-text">중앙 도착!</div>
+                                    <div class="result-detail">나갈 대각선을 선택하세요</div>
+                                `;
+                                drawBoard();
+                                return;
+                            }
+                        }
+                    } else {
+                        // 대각선 칸으로 이동
+                        piece.pos = diagPath[piece.pathIndex];
+                        
+                        // 말 잡기 체크
+                        checkCapture(piece);
+                    }
+                }
+            }
+            
+            drawBoard();
+            updatePiecesCount();
+            lastThrow = null;
+            
+            if (!canThrowAgain && !waitingForPathChoice) {
+                nextTurn();
+            } else if (!waitingForPathChoice) {
+                canThrowAgain = false;
+                document.getElementById('throwButton').disabled = false;
+            }
+        }
+        
+        function checkCapture(piece) {
+            const opponent = currentPlayer === 1 ? 2 : 1;
+            let captured = false;
+            
+            // 상대방 말 중에서 같은 위치에 있는 말 찾기
+            pieces[opponent].forEach(opponentPiece => {
+                if (opponentPiece.pos === piece.pos && opponentPiece.pos !== 'start' && opponentPiece.pos !== 'finished') {
+                    // 상대방 말을 시작 위치로 보냄
+                    opponentPiece.pos = 'start';
+                    opponentPiece.path = null;
+                    opponentPiece.pathIndex = 0;
+                    captured = true;
+                }
+            });
+            
+            if (captured) {
+                // 말을 잡으면 한 번 더 던질 수 있음
+                canThrowAgain = true;
+                document.getElementById('result').innerHTML = `
+                    <div class="result-text">상대방 말을 잡았습니다! 🎯</div>
+                    <div class="result-detail">한 번 더 던질 수 있습니다!</div>
+                `;
+            }
+        }
+
+        function choosePath(type) {
+            if (!currentPiece || !waitingForPathChoice) return;
+            
+            document.getElementById('pathChoice').style.display = 'none';
+            waitingForPathChoice = false;
+            
+            if (type === 'diagonal') {
+                const exits = cornerExits[currentPiece.pos];
+                if (exits && exits.diagonal) {
+                    currentPiece.path = exits.diagonal;
+                    currentPiece.pathIndex = 0;
+                }
+            }
+            
+            if (!canThrowAgain) {
+                nextTurn();
+            } else {
+                canThrowAgain = false;
+                document.getElementById('throwButton').disabled = false;
+            }
+        }
+        
+        function chooseCenterPath(targetCorner) {
+            if (!currentPiece || !waitingForPathChoice) return;
+            
+            document.getElementById('centerChoice').style.display = 'none';
+            waitingForPathChoice = false;
+            
+            // 중앙에서 선택한 모서리로 가는 경로 설정
+            if (targetCorner === 'start') {
+                currentPiece.path = 'center_to_start';
+                currentPiece.pathIndex = -1;
+            } else if (targetCorner === 'corner1') {
+                currentPiece.path = 'center_to_c1';
+                currentPiece.pathIndex = -1;
+            } else if (targetCorner === 'corner2') {
+                currentPiece.path = 'center_to_c2';
+                currentPiece.pathIndex = -1;
+            }
+            
+            drawBoard();
+            if (!canThrowAgain) {
+                nextTurn();
+            } else {
+                canThrowAgain = false;
+                document.getElementById('throwButton').disabled = false;
+            }
+        }
+        
+        function resetGame() {
+            // 게임 상태 초기화
+            currentPlayer = 1;
+            lastThrow = null;
+            canThrowAgain = false;
+            waitingForPathChoice = false;
+            currentPiece = null;
+            remainingMoves = 0;
+            
+            // 말 초기화
+            pieces = {
+                1: [{pos: 'start', path: null, id: 0}, {pos: 'start', path: null, id: 1}],
+                2: [{pos: 'start', path: null, id: 0}, {pos: 'start', path: null, id: 1}]
+            };
+            
+            // 점수 초기화
+            finished = {1: 0, 2: 0};
+            
+            // UI 초기화
+            document.getElementById('throwButton').disabled = false;
+            document.getElementById('pathChoice').style.display = 'none';
+            document.getElementById('centerChoice').style.display = 'none';
+            document.getElementById('result').innerHTML = `
+                <div class="result-text">윷 던지기 버튼을 눌러 게임을 시작하세요!</div>
+            `;
+            
+            // 화면 업데이트
+            drawBoard();
+            updatePlayerInfo();
+            updatePiecesCount();
+        }
+
+        function isCorner(pos) {
+            return pos === 'start' || pos === 'corner1' || pos === 'corner2' || pos === 'corner3';
+        }
+        
+        function nextTurn() {
+            currentPlayer = currentPlayer === 1 ? 2 : 1;
+            updatePlayerInfo();
+            document.getElementById('throwButton').disabled = false;
+        }
+
+        function updatePlayerInfo() {
+            document.getElementById('player1Info').classList.toggle('active', currentPlayer === 1);
+            document.getElementById('player2Info').classList.toggle('active', currentPlayer === 2);
+        }
+
+        function updatePiecesCount() {
+            for (let p = 1; p <= 2; p++) {
+                const active = pieces[p].filter(piece => piece.pos !== 'finished').length;
+                document.getElementById(`p${p}Pieces`).textContent = active + '개';
+            }
+        }
+
+        drawBoard();
+        updatePlayerInfo();
+        updatePiecesCount();
+    </script>
+</body>
+</html>
